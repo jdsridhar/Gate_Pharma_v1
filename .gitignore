@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.local/
+.env*
+!.env.example
+*.tsbuildinfo
+review-*/
+fix-verification-*/
+outputs/
+__pycache__/
+*.pyc
