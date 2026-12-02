@@ -1,8 +1,21 @@
 import 'server-only';
 import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 let database: DatabaseSync | undefined;
+function ensureBootstrapAdmin(dbInstance: DatabaseSync): void {
+  const email = process.env.GATE_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.GATE_ADMIN_PASSWORD;
+  if (!email || !password || password.length < 12 || password.length > 128) return;
+  if (dbInstance.prepare('SELECT id FROM accounts WHERE email=?').get(email)) return;
+  const name = process.env.GATE_ADMIN_NAME?.trim() || 'Administrator';
+  const now = new Date().toISOString();
+  const user = { id: randomUUID(), name, email, institution: '', role: 'SUPER_ADMIN', status: 'ACTIVE', createdAt: now, lastActive: now };
+  const salt = randomBytes(32).toString('hex');
+  const hash = `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
+  dbInstance.prepare('INSERT INTO accounts(id,email,password,data) VALUES(?,?,?,?)').run(user.id, email, hash, JSON.stringify(user));
+}
 export function db(): DatabaseSync {
   if (!database) {
     const filename = path.resolve(process.env.GATE_DB_PATH || path.join(process.cwd(), '.local', 'gate-pharma.sqlite'));
@@ -13,6 +26,7 @@ export function db(): DatabaseSync {
       CREATE TABLE IF NOT EXISTS login_sessions (token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS entities (kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(kind,id));
       CREATE TABLE IF NOT EXISTS auth_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset INTEGER NOT NULL);`);
+    ensureBootstrapAdmin(database);
   }
   return database;
 }
