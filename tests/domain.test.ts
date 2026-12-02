@@ -13,9 +13,9 @@ const multi = questions.find(q => q.type === 'MULTI')!;
 const numerical = questions.find(q => q.type === 'NUMERICAL')!;
 const single = questions.find(q => q.type === 'SINGLE')!;
 const answer = (value: Partial<UserAnswer>): UserAnswer => ({ questionId: single.id, timeSpentSeconds: 0, ...value });
-test('all twelve subjects and all 370 seed questions are published and valid', () => {
-  assert.equal(questions.length, 370); assert.equal(new Set(questions.map(q => q.id)).size, 370);
-  assert.equal(questions.filter(isPublished).length, 370);
+test('all twelve subjects and all 13403 questions are published and valid', () => {
+  assert.equal(questions.length, 13403); assert.equal(new Set(questions.map(q => q.id)).size, 13403);
+  assert.equal(questions.filter(isPublished).length, 13403);
   for (const subject of SUBJECTS) assert.ok(questions.some(q => q.subjectId === subject.id && isPublished(q)), subject.id);
   const matches = questions.filter(q => q.type === 'MATCH'); assert.equal(matches.length, 60);
   for (const q of matches) { assert.equal(q.status, 'PUBLISHED'); assert.deepEqual(validateQuestion(q), [], q.id); assert.equal(isPublished(q), true); }
